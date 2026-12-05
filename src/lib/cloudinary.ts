@@ -1,3 +1,5 @@
+import { isRemote } from './backend';
+
 export interface UploadResult {
   url: string;
   provider: 'cloudinary' | 'local';
@@ -83,6 +85,13 @@ export async function uploadArtworkImage(file: File): Promise<UploadResult> {
       url: data.secure_url,
       provider: 'cloudinary',
     };
+  }
+
+  if (isRemote) {
+    // published content lives in a size-limited Firestore document
+    throw new Error(
+      'Image hosting is not set up. Add your Cloudinary cloud name and upload preset to .env so uploads can be published (see README).'
+    );
   }
 
   const localUrl = await compressImageToDataUrl(file);

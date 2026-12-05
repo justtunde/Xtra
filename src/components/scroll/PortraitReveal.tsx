@@ -2,14 +2,14 @@ import React, { useRef } from 'react';
 import { motion, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ResilientImage } from '../ResilientImage';
 import { RollLink } from '../ui/RollLink';
-import { ARTIST_PORTRAIT_IMAGE } from '../../data/seedArtworks';
+import { useSiteContent } from '../../hooks/useSiteContent';
 import { EASE_EDITORIAL } from '../../lib/motion';
-
-const LINES = ['Line, fabric', '& quiet gesture'];
 
 /** Arch-shaped portrait that opens into a full frame as the section scrolls. */
 export const PortraitReveal: React.FC = () => {
   const ref = useRef<HTMLElement>(null);
+  const { home } = useSiteContent();
+  const LINES = [home.portraitLine1, home.portraitLine2].filter(Boolean);
   const reduce = useReducedMotion();
   const headRef = useRef<HTMLHeadingElement>(null);
   const headIn = useInView(headRef, { once: true, amount: 0.5 });
@@ -49,9 +49,9 @@ export const PortraitReveal: React.FC = () => {
                 className="w-full h-full"
               >
                 <ResilientImage
-                  src={ARTIST_PORTRAIT_IMAGE}
-                  alt="Xtra in her sunlit digital illustration studio"
-                  fallbackTitle="Xtra Studio Portrait"
+                  src={home.portraitImage}
+                  alt={home.portraitAlt}
+                  fallbackTitle="Studio Portrait"
                   className="w-full h-full object-cover"
                 />
               </motion.div>
@@ -63,11 +63,11 @@ export const PortraitReveal: React.FC = () => {
             className="lg:col-span-7 space-y-7"
           >
             <p className="text-xs uppercase tracking-[0.22em] text-clay font-medium">
-              The Illustrator
+              {home.portraitEyebrow}
             </p>
             <h2 ref={headRef} className="font-serif text-5xl md:text-7xl text-ink tracking-tight leading-[1.02]">
               {LINES.map((line, i) => (
-                <span key={line} className="block overflow-hidden pb-[0.08em]">
+                <span key={line + i} className="block overflow-hidden pb-[0.08em]">
                   <motion.span
                     initial={false}
                     animate={{ y: show ? '0%' : '110%' }}
@@ -80,16 +80,14 @@ export const PortraitReveal: React.FC = () => {
               ))}
             </h2>
             <p className="text-base md:text-lg text-ink-muted leading-relaxed max-w-2xl">
-              Xtra works at the intersection of haute couture linework and tactile digital
-              gouache — translating wool weight, bias-cut silk, and runway poise into
-              enduring editorial plates.
+              {home.portraitBlurb}
             </p>
             <div className="pt-2 flex flex-wrap items-center gap-4">
               <RollLink to="/about" variant="outline" cursor="Read">
-                Read full bio
+                {home.bioButton}
               </RollLink>
               <RollLink to="/services" variant="solid" cursor="Rates">
-                Commissions &amp; rates
+                {home.ratesButton}
               </RollLink>
             </div>
           </motion.div>

@@ -17,6 +17,7 @@ import {
 } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useProgress } from '@react-three/drei';
+import { useSiteContent } from '../../hooks/useSiteContent';
 import { EASE_EDITORIAL } from '../../lib/motion';
 import { isCoarsePointer } from '../../lib/webgl';
 import { Artwork } from '../../types/portfolio';
@@ -69,6 +70,7 @@ const LoaderVeil: React.FC<{ visible: boolean }> = ({ visible }) => {
 
 const ImmersiveHeroInner: React.FC<ImmersiveHeroProps> = ({ artworks }) => {
   const navigate = useNavigate();
+  const { site, home } = useSiteContent();
   const sectionRef = useRef<HTMLElement>(null);
   const [ready, setReady] = useState(false);
   const [running, setRunning] = useState(true);
@@ -86,14 +88,14 @@ const ImmersiveHeroInner: React.FC<ImmersiveHeroProps> = ({ artworks }) => {
 
   const plates = useMemo<HeroPlate[]>(
     () =>
-      artworks.slice(0, 7).map((a) => ({
+      artworks.slice(0, Math.min(7, Math.max(2, home.heroPlateCount))).map((a) => ({
         slug: a.slug,
         title: a.title,
         category: a.category,
         year: a.year,
         imageUrl: a.imageUrl,
       })),
-    [artworks]
+    [artworks, home.heroPlateCount]
   );
 
   const { scrollYProgress } = useScroll({
@@ -133,12 +135,11 @@ const ImmersiveHeroInner: React.FC<ImmersiveHeroProps> = ({ artworks }) => {
   return (
     <section
       ref={sectionRef}
-      aria-label="Xtra — immersive portfolio introduction"
+      aria-label={`${site.brandName} — immersive portfolio introduction`}
       className="relative -mt-16 md:-mt-20 h-[440vh] md:h-[480vh]"
     >
       <h1 className="sr-only">
-        Xtra — fashion digital illustration, editorial silhouettes shaped by ink, drape
-        and contemporary character
+        {site.brandName} — {site.heroLabel}. {site.tagline}
       </h1>
 
       <div className="sticky top-0 h-svh w-full overflow-hidden bg-bone">
@@ -162,6 +163,7 @@ const ImmersiveHeroInner: React.FC<ImmersiveHeroProps> = ({ artworks }) => {
             onActiveChange={setActive}
             onReady={handleReady}
             onOpen={handleOpen}
+            brand={site.brandName}
           />
         </div>
 
@@ -181,7 +183,7 @@ const ImmersiveHeroInner: React.FC<ImmersiveHeroProps> = ({ artworks }) => {
             transition={{ duration: 0.8, delay: 0.5, ease: EASE_EDITORIAL }}
             className="absolute top-24 md:top-28 left-6 md:left-10 bg-bone-light/85 backdrop-blur-sm px-3 py-1.5 text-[11px] md:text-xs uppercase tracking-[0.22em] text-clay font-medium"
           >
-            Fashion Digital Illustration · Issue 2026
+            {site.heroLabel}
           </motion.p>
 
           {/* bottom-left copy: tagline first, then the active plate caption */}
@@ -196,14 +198,14 @@ const ImmersiveHeroInner: React.FC<ImmersiveHeroProps> = ({ artworks }) => {
                   transition={{ duration: 0.6, delay: ready ? 0.7 : 0, ease: EASE_EDITORIAL }}
                 >
                   <p className="font-serif italic text-xl md:text-3xl text-ink leading-snug mb-5 md:mb-6 text-balance">
-                    Editorial silhouettes shaped by ink, drape, and contemporary character.
+                    {site.tagline}
                   </p>
                   <Link
                     to="/work"
                     data-cursor="Enter"
                     className="pointer-events-auto group inline-flex items-center gap-3 px-6 py-3.5 bg-ink text-bone-light hover:bg-clay transition-colors text-xs uppercase tracking-[0.2em] font-medium"
                   >
-                    <span>Explore Portfolio</span>
+                    <span>{home.heroCtaLabel}</span>
                     <ArrowRight
                       size={15}
                       className="transition-transform duration-300 group-hover:translate-x-1"

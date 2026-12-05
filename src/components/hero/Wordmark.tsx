@@ -7,6 +7,7 @@ import { clamp01, lerp, smoothstep } from '../../lib/webgl';
 import { CLAY, INK, WORDMARK_Z } from './types';
 
 interface WordmarkProps {
+  text: string;
   fontSize: number;
   layers: number;
   offsetX: number;
@@ -23,6 +24,7 @@ interface WordmarkProps {
  * them, so they dissolve as it closes in rather than flashing black.
  */
 export const Wordmark: React.FC<WordmarkProps> = ({
+  text,
   fontSize,
   layers: LAYERS,
   offsetX,
@@ -97,7 +99,7 @@ export const Wordmark: React.FC<WordmarkProps> = ({
             fillOpacity={0}
             material-toneMapped={false}
           >
-            Xtra
+            {text}
           </Text>
         </group>
       ))}

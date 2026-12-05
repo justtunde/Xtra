@@ -9,7 +9,9 @@ import {
   useVelocity,
 } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
+import { useSiteContent } from '../../hooks/useSiteContent';
 import { Artwork } from '../../types/portfolio';
+import { Emphasis } from '../Emphasis';
 import { ResilientImage } from '../ResilientImage';
 
 interface HorizontalGalleryProps {
@@ -24,6 +26,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
  * oversized heading drifts at a different speed to the cards.
  */
 export const HorizontalGallery: React.FC<HorizontalGalleryProps> = ({ artworks }) => {
+  const { home } = useSiteContent();
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [dist, setDist] = useState(0);
@@ -79,7 +82,7 @@ export const HorizontalGallery: React.FC<HorizontalGalleryProps> = ({ artworks }
           style={{ x: bigX }}
           className="absolute left-[4vw] top-[12svh] md:top-[8svh] font-serif italic whitespace-nowrap text-[26vw] md:text-[19vw] leading-none text-transparent [-webkit-text-stroke:1px_rgba(20,19,18,0.14)] select-none"
         >
-          Selected Works · Selected Works
+          {`${home.galleryTitle.replace(/\*/g, '')} · ${home.galleryTitle.replace(/\*/g, '')}`}
         </motion.p>
 
         <motion.div
@@ -90,16 +93,13 @@ export const HorizontalGallery: React.FC<HorizontalGalleryProps> = ({ artworks }
           {/* intro panel */}
           <div className="shrink-0 w-[78vw] md:w-[30vw]">
             <p className="text-xs uppercase tracking-[0.22em] text-clay font-medium mb-4">
-              Featured Plates
+              {home.galleryEyebrow}
             </p>
             <h2 className="font-serif text-5xl md:text-7xl text-ink tracking-tight leading-[0.95] mb-6">
-              Selected
-              <br />
-              <span className="italic">Works</span>
+              <Emphasis text={home.galleryTitle} />
             </h2>
             <p className="text-ink-muted leading-relaxed max-w-xs">
-              Keep scrolling — the archive unfolds sideways. Tap or click any plate to open
-              it.
+              {home.galleryBlurb}
             </p>
           </div>
 
@@ -167,7 +167,7 @@ export const HorizontalGallery: React.FC<HorizontalGalleryProps> = ({ artworks }
               <span className="text-[11px] uppercase tracking-[0.22em] text-clay group-hover:text-clay-soft mb-2">
                 {artworks.length} plates
               </span>
-              <span className="font-serif italic text-3xl">Full archive</span>
+              <span className="font-serif italic text-3xl">{home.galleryArchiveLabel}</span>
               <ArrowUpRight
                 size={22}
                 className="mt-3 transition-transform duration-500 group-hover:translate-x-1 group-hover:-translate-y-1"

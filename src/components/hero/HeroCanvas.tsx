@@ -30,6 +30,8 @@ export interface HeroCanvasProps {
   onActiveChange: (index: number) => void;
   onReady: () => void;
   onOpen: (slug: string) => void;
+  /** brand text drawn as the 3D wordmark */
+  brand: string;
 }
 
 const INTRO_SECONDS = 2.8;
@@ -56,6 +58,7 @@ const Experience: React.FC<ExperienceProps> = ({
   narrow,
   onActiveChange,
   onOpen,
+  brand,
 }) => {
   const camera = useThree((s) => s.camera) as import('three').PerspectiveCamera;
   const size = useThree((s) => s.size);
@@ -93,8 +96,10 @@ const Experience: React.FC<ExperienceProps> = ({
     const tanHalf = Math.tan((fov * Math.PI) / 360);
     const visH = 2 * D0 * tanHalf;
     const visW = visH * aspect;
-    return Math.min(visW * 0.36, visH * 0.6);
-  }, [fov, aspect]);
+    // longer brand names shrink so they still fit the frame
+    const fit = Math.min(1, 4.2 / Math.max(brand.length, 1));
+    return Math.min(visW * 0.36, visH * 0.6) * fit;
+  }, [fov, aspect, brand]);
   const wordOffsetX = useMemo(() => {
     const D0 = CAMERA_START_Z - WORDMARK_Z;
     const tanHalf = Math.tan((fov * Math.PI) / 360);
@@ -177,6 +182,7 @@ const Experience: React.FC<ExperienceProps> = ({
   return (
     <>
       <Wordmark
+        text={brand}
         fontSize={wordFont}
         layers={lowPower ? 8 : 14}
         offsetX={wordOffsetX}

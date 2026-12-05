@@ -1,14 +1,19 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { MotionValue, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { useSiteContent } from '../../hooks/useSiteContent';
 
 type Token = string | { img: number };
 
-const TOKENS: Token[] = [
-  'Xtra', 'draws', 'the', 'way', 'fabric', 'moves', '—', { img: 0 },
-  'in', 'ink,', 'in', 'gouache,', 'in', 'one', 'unbroken', 'line.',
-  'Every', 'plate', 'begins', 'as', 'a', 'silhouette', { img: 1 },
-  'and', 'ends', 'as', 'a', 'story', 'you', 'can', 'almost', 'wear.',
-];
+/** "word word {1} word" → words, with `{n}` becoming the nth artwork thumbnail. */
+function tokenize(text: string): Token[] {
+  return text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => {
+      const m = /^\{(\d+)\}$/.exec(w);
+      return m ? { img: Math.max(0, Number(m[1]) - 1) } : w;
+    });
+}
 
 interface StatementRevealProps {
   images: string[];
@@ -19,9 +24,9 @@ const Word: React.FC<{
   progress: MotionValue<number>;
   range: [number, number];
 }> = ({ word, progress, range }) => {
-  const opacity = useTransform(progress, range, [0.12, 1]);
-  const y = useTransform(progress, range, [18, 0]);
-  const blur = useTransform(progress, range, [6, 0]);
+  const opacity = useTransform(progress, range, [0.34, 1]);
+  const y = useTransform(progress, range, [12, 0]);
+  const blur = useTransform(progress, range, [1.2, 0]);
   const filter = useTransform(blur, (b) => `blur(${b}px)`);
   return (
     <motion.span style={{ opacity, y, filter }} className="inline-block mr-[0.28em]">
@@ -55,6 +60,8 @@ const Thumb: React.FC<{
  */
 export const StatementReveal: React.FC<StatementRevealProps> = ({ images }) => {
   const ref = useRef<HTMLElement>(null);
+  const { home } = useSiteContent();
+  const TOKENS = useMemo(() => tokenize(home.manifesto), [home.manifesto]);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -69,8 +76,7 @@ export const StatementReveal: React.FC<StatementRevealProps> = ({ images }) => {
     return (
       <section className="py-24 md:py-32 border-b border-ink/10 bg-bone">
         <p className="max-w-5xl mx-auto px-6 md:px-10 font-serif text-3xl md:text-6xl leading-[1.12] text-ink text-balance">
-          Xtra draws the way fabric moves — in ink, in gouache, in one unbroken line. Every
-          plate begins as a silhouette and ends as a story you can almost wear.
+          {TOKENS.filter((t): t is string => typeof t === 'string').join(' ')}
         </p>
       </section>
     );
@@ -81,7 +87,7 @@ export const StatementReveal: React.FC<StatementRevealProps> = ({ images }) => {
       <div className="sticky top-0 h-svh flex items-center">
         <div className="max-w-6xl mx-auto px-6 md:px-10 w-full">
           <p className="text-xs uppercase tracking-[0.22em] text-clay font-medium mb-8 md:mb-10">
-            Manifesto
+            {home.manifestoLabel}
           </p>
           <p className="font-serif text-[2rem] sm:text-5xl md:text-6xl lg:text-7xl leading-[1.14] text-ink tracking-tight">
             {TOKENS.map((t, i) => {

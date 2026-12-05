@@ -8,16 +8,18 @@ import {
   useScroll,
 } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
+import { useSiteContent } from '../hooks/useSiteContent';
+import { instagramUrl } from '../lib/content';
 import { EASE_EDITORIAL } from '../lib/motion';
 
-const NAV_LINKS = [
-  { label: 'Work', to: '/work' },
-  { label: 'About', to: '/about' },
-  { label: 'Services', to: '/services' },
-  { label: 'Admin', to: '/admin' },
-];
-
 export const Navbar: React.FC = () => {
+  const { site, contact } = useSiteContent();
+  const NAV_LINKS = [
+    { label: 'Work', to: '/work' },
+    { label: 'About', to: '/about' },
+    { label: 'Services', to: '/services' },
+    ...(site.showAdminLink ? [{ label: 'Admin', to: '/admin' }] : []),
+  ];
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -76,7 +78,7 @@ export const Navbar: React.FC = () => {
             to="/"
             className="font-serif text-2xl md:text-[1.75rem] tracking-tight text-ink whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-clay focus-visible:outline-offset-4"
           >
-            Xtra
+            {site.brandName}
           </Link>
 
           {/* Zone 2: 4 Single-line Nav Links */}
@@ -121,7 +123,7 @@ export const Navbar: React.FC = () => {
               to="/contact"
               className="hidden md:inline-flex items-center justify-center px-5 py-2.5 text-xs uppercase tracking-[0.16em] font-medium bg-ink text-bone-light hover:bg-clay transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-clay focus-visible:outline-offset-2"
             >
-              Inquire
+              {site.navCtaLabel}
             </Link>
 
             <button
@@ -166,7 +168,7 @@ export const Navbar: React.FC = () => {
                 onClick={() => setMenuOpen(false)}
                 className="font-serif text-2xl text-ink"
               >
-                Xtra
+                {site.brandName}
               </Link>
               <button
                 type="button"
@@ -185,7 +187,7 @@ export const Navbar: React.FC = () => {
                 { label: 'About', to: '/about' },
                 { label: 'Services', to: '/services' },
                 { label: 'Contact', to: '/contact' },
-                { label: 'Admin', to: '/admin' },
+                ...(site.showAdminLink ? [{ label: 'Admin', to: '/admin' }] : []),
               ].map((item, idx) => (
                 <motion.div
                   key={item.to}
@@ -216,8 +218,12 @@ export const Navbar: React.FC = () => {
             </nav>
 
             <div className="border-t border-ink/10 pt-5 flex items-center justify-between text-xs uppercase tracking-[0.16em] text-ink-muted">
-              <span>Fashion Illustration</span>
-              <span>@xtra.atelier</span>
+              <span>{site.mobileMenuLeft}</span>
+              {contact.instagramHandle && (
+                <a href={instagramUrl(contact.instagramHandle)} target="_blank" rel="noopener noreferrer">
+                  {contact.instagramHandle}
+                </a>
+              )}
             </div>
           </motion.div>
         )}

@@ -1,10 +1,6 @@
-export type ArtworkCategory =
-  | 'Editorial'
-  | 'Fashion Design'
-  | 'Character'
-  | 'Personal';
+export type ArtworkCategory = string;
 
-export type FilterCategory = 'All' | ArtworkCategory;
+export type FilterCategory = string;
 
 export interface Artwork {
   id: string;
@@ -19,27 +15,6 @@ export interface Artwork {
   aspect: 'portrait' | 'landscape';
   featured: boolean;
   order: number;
-}
-
-export interface ServiceOffering {
-  number: string;
-  title: string;
-  summary: string;
-  deliverables: string;
-  startingRate: string;
-}
-
-export interface ProcessStep {
-  step: string;
-  title: string;
-  detail: string;
-}
-
-export interface ExhibitionFeature {
-  year: string;
-  title: string;
-  venue: string;
-  location: string;
 }
 
 export interface Inquiry {

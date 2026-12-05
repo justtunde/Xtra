@@ -2,8 +2,10 @@ import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { ARTIST_TOOLS, SELECTED_CLIENTS, SERVICES } from '../../data/seedArtworks';
+import { useSiteContent } from '../../hooks/useSiteContent';
+import { pad2 } from '../../lib/content';
 import { EASE_EDITORIAL } from '../../lib/motion';
+import { Emphasis } from '../Emphasis';
 import { ResilientImage } from '../ResilientImage';
 
 interface ServicesBentoProps {
@@ -17,6 +19,15 @@ const tileBase =
 /** Capabilities as a staggered, hover-tilting bento grid. */
 export const ServicesBento: React.FC<ServicesBentoProps> = ({ images, plateCount }) => {
   const reduce = useReducedMotion();
+  const { home, tools: ARTIST_TOOLS, clients: SELECTED_CLIENTS, services } = useSiteContent();
+  // the first four services feature here; missing ones simply render empty
+  const SERVICES = [0, 1, 2, 3].map((i) => ({
+    number: pad2(i + 1),
+    title: services.items[i]?.title ?? '',
+    summary: services.items[i]?.summary ?? '',
+    deliverables: services.items[i]?.deliverables ?? '',
+    startingRate: services.items[i]?.startingRate ?? '',
+  }));
   const tile = (i: number) => ({
     initial: reduce ? { opacity: 1 } : { opacity: 0, y: 40, clipPath: 'inset(12% 0% 0% 0%)' },
     whileInView: { opacity: 1, y: 0, clipPath: 'inset(0% 0% 0% 0%)' },
@@ -30,10 +41,10 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ images, plateCount
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 md:mb-16">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-clay font-medium mb-3">
-              The Atelier
+              {home.bentoEyebrow}
             </p>
             <h2 className="font-serif text-4xl md:text-6xl text-ink tracking-tight text-balance">
-              What gets <span className="italic">drawn</span> here
+              <Emphasis text={home.bentoHeading} />
             </h2>
           </div>
           <Link
@@ -41,7 +52,7 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ images, plateCount
             data-cursor="Rates"
             className="text-xs uppercase tracking-[0.2em] text-ink hover:text-clay transition-colors underline underline-offset-4"
           >
-            Commissions &amp; rates
+            {home.bentoLink}
           </Link>
         </div>
 
@@ -88,14 +99,14 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ images, plateCount
           {/* 3 — clay stat */}
           <motion.div {...tile(2)} className={`${tileBase} md:col-span-1 bg-clay text-bone-light`}>
             <span className="text-[11px] uppercase tracking-[0.22em] text-bone-light/80">
-              In the archive
+              {home.statLabel}
             </span>
             <div>
               <p className="font-serif text-6xl leading-none tabular-nums">
                 {String(plateCount).padStart(2, '0')}
               </p>
               <p className="text-xs uppercase tracking-[0.16em] mt-2 text-bone-light/85">
-                plates &amp; counting
+                {home.statCaption}
               </p>
             </div>
           </motion.div>
@@ -122,9 +133,9 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ images, plateCount
             <div>
               <h3 className="font-serif text-2xl text-ink mb-4">{SERVICES[3].title}</h3>
               <div className="flex flex-wrap gap-2">
-                {ARTIST_TOOLS.map((tool) => (
+                {ARTIST_TOOLS.map((tool, ti) => (
                   <span
-                    key={tool}
+                    key={tool + ti}
                     className="px-3 py-1.5 border border-ink/15 text-[11px] uppercase tracking-[0.14em] text-ink-muted hover:bg-ink hover:text-bone-light hover:border-ink transition-colors"
                   >
                     {tool}
@@ -137,11 +148,11 @@ export const ServicesBento: React.FC<ServicesBentoProps> = ({ images, plateCount
           {/* 6 — clients */}
           <motion.div {...tile(5)} className={`${tileBase} md:col-span-3 bg-ink text-bone-light`}>
             <span className="text-[11px] uppercase tracking-[0.22em] text-clay-soft">
-              Selected clients
+              {home.clientsLabel}
             </span>
             <ul className="grid grid-cols-2 gap-x-6 gap-y-2 font-serif italic text-xl md:text-2xl text-bone/90">
-              {SELECTED_CLIENTS.map((c) => (
-                <li key={c}>{c}</li>
+              {SELECTED_CLIENTS.map((c, ci) => (
+                <li key={c + ci}>{c}</li>
               ))}
             </ul>
           </motion.div>

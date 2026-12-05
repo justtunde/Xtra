@@ -16,8 +16,8 @@ const DIGITS = ['4', '0', '4'];
 
 const NotFoundPage: React.FC = () => {
   usePageMeta({
-    title: 'Page Not Found — Xtra Fashion Illustration',
-    description: 'The requested page could not be found in the Xtra portfolio.',
+    title: 'Page Not Found',
+    description: 'The requested page could not be found.',
   });
 
   const reduce = useReducedMotion();

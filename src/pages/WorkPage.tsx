@@ -3,23 +3,14 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArtworkCard } from '../components/ArtworkCard';
 import { useArtworks } from '../hooks/useArtworks';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { useSiteContent } from '../hooks/useSiteContent';
 import { EASE_EDITORIAL } from '../lib/motion';
 import { FilterCategory } from '../types/portfolio';
 
-const CATEGORIES: FilterCategory[] = [
-  'All',
-  'Editorial',
-  'Fashion Design',
-  'Character',
-  'Personal',
-];
-
 const WorkPage: React.FC = () => {
-  usePageMeta({
-    title: 'Selected Work — Xtra Fashion Illustration',
-    description:
-      'Browse Xtra’s complete fashion digital illustration archive across Editorial, Fashion Design, Character, and Personal series.',
-  });
+  usePageMeta('work');
+  const { work } = useSiteContent();
+  const CATEGORIES: FilterCategory[] = ['All', ...work.categories];
 
   const shouldReduceMotion = useReducedMotion();
   const { artworks } = useArtworks();
@@ -37,10 +28,10 @@ const WorkPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-ink/12 mb-12 md:mb-16">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-clay font-medium mb-3">
-              Portfolio Archive
+              {work.eyebrow}
             </p>
             <h1 className="font-serif text-4xl md:text-6xl text-ink tracking-tight text-balance">
-              Selected Work
+              {work.heading}
             </h1>
           </div>
 
@@ -90,10 +81,10 @@ const WorkPage: React.FC = () => {
         {filteredArtworks.length === 0 ? (
           <div className="py-20 text-center border border-ink/10 bg-bone-light">
             <p className="font-serif text-2xl text-ink mb-2">
-              No plates in this category yet.
+              {work.emptyTitle}
             </p>
             <p className="text-sm text-ink-muted">
-              Select another category or add plates in the Admin Studio.
+              {work.emptyText}
             </p>
           </div>
         ) : (

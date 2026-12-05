@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ResilientImage } from '../components/ResilientImage';
 import { useArtworks } from '../hooks/useArtworks';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { useSiteContent } from '../hooks/useSiteContent';
 import { EASE_EDITORIAL } from '../lib/motion';
 
 const ArtworkDetailPage: React.FC = () => {
@@ -12,14 +13,15 @@ const ArtworkDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
   const { artworks } = useArtworks();
+  const { site } = useSiteContent();
 
   const currentIndex = artworks.findIndex((item) => item.slug === slug);
   const artwork = currentIndex >= 0 ? artworks[currentIndex] : null;
 
   usePageMeta({
     title: artwork
-      ? `${artwork.title} — Xtra Fashion Illustration`
-      : 'Plate Not Found — Xtra',
+      ? `${artwork.title} — ${site.brandName}`
+      : `Plate Not Found — ${site.brandName}`,
     description: artwork
       ? artwork.description
       : 'The requested fashion illustration plate could not be located.',

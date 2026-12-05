@@ -2,6 +2,8 @@ import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowUp } from 'lucide-react';
+import { useSiteContent } from '../hooks/useSiteContent';
+import { instagramUrl, mailtoUrl, safeUrl } from '../lib/content';
 import { EASE_EDITORIAL } from '../lib/motion';
 
 const LINKS = [
@@ -10,13 +12,6 @@ const LINKS = [
   { label: 'Services', to: '/services' },
   { label: 'Contact', to: '/contact' },
 ];
-
-const EXTERNAL = [
-  { label: 'Instagram', href: 'https://instagram.com/xtra.atelier' },
-  { label: 'Email', href: 'mailto:studio@xtra-illustration.com' },
-];
-
-const LETTERS = ['X', 't', 'r', 'a'];
 
 const FooterLink: React.FC<{ to?: string; href?: string; children: string }> = ({
   to,
@@ -50,6 +45,17 @@ const FooterLink: React.FC<{ to?: string; href?: string; children: string }> = (
 };
 
 export const Footer: React.FC = () => {
+  const { site, contact } = useSiteContent();
+  const EXTERNAL = [
+    ...(contact.instagramHandle
+      ? [{ label: 'Instagram', href: instagramUrl(contact.instagramHandle) }]
+      : []),
+    ...(contact.email ? [{ label: 'Email', href: mailtoUrl(contact.email) }] : []),
+    ...contact.socials
+      .filter((l) => l.label && l.url)
+      .map((l) => ({ label: l.label, href: safeUrl(l.url) })),
+  ];
+  const LETTERS = Array.from(site.brandName || 'Xtra');
   const reduce = useReducedMotion();
   const wordRef = useRef<HTMLDivElement>(null);
   const wordInView = useInView(wordRef, { once: true, amount: 0.25 });
@@ -61,10 +67,10 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-bone/12">
           <div className="md:col-span-6">
             <p className="text-xs uppercase tracking-[0.22em] text-clay-soft mb-4">
-              Fashion Digital Illustration &amp; Editorial Atelier
+              {site.footerEyebrow}
             </p>
             <p className="font-serif italic text-2xl md:text-4xl leading-snug max-w-md text-bone-light text-balance">
-              Ink, drape &amp; the quiet gesture — drawn between London and Lagos.
+              {site.footerQuote}
             </p>
           </div>
 
@@ -75,7 +81,7 @@ export const Footer: React.FC = () => {
                 {l.label}
               </FooterLink>
             ))}
-            <FooterLink to="/admin">Admin</FooterLink>
+            {site.showAdminLink && <FooterLink to="/admin">Admin</FooterLink>}
           </nav>
 
           <div className="md:col-span-3 flex flex-col gap-3">
@@ -102,7 +108,13 @@ export const Footer: React.FC = () => {
       <div
         ref={wordRef}
         aria-hidden="true"
-        className="relative select-none leading-[0.78] text-center font-serif text-bone-light tracking-[-0.04em] text-[40vw] md:text-[34vw] pt-6 md:pt-10 -mb-[0.06em]"
+        style={
+          {
+            '--fs-m': `${Math.min(40, 160 / Math.max(LETTERS.length, 1))}vw`,
+            '--fs-d': `${Math.min(34, 136 / Math.max(LETTERS.length, 1))}vw`,
+          } as React.CSSProperties
+        }
+        className="relative select-none leading-[0.78] text-center font-serif text-bone-light tracking-[-0.04em] text-[length:var(--fs-m)] md:text-[length:var(--fs-d)] pt-6 md:pt-10 -mb-[0.06em] overflow-hidden"
       >
         <span className="inline-flex">
           {LETTERS.map((letter, i) => (
@@ -122,8 +134,8 @@ export const Footer: React.FC = () => {
 
       <div className="relative border-t border-bone/12">
         <div className="max-w-7xl mx-auto px-6 md:px-10 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-bone/55">
-          <p className="tabular-nums">© 2026 Xtra Atelier. All rights reserved.</p>
-          <p>London &amp; Lagos · Editorial Fashion Illustration</p>
+          <p className="tabular-nums">{site.copyright}</p>
+          <p>{site.footerLocation}</p>
         </div>
       </div>
     </footer>

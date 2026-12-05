@@ -8,10 +8,11 @@ A multi-page editorial portfolio for fashion digital illustrator **Xtra**, built
 src/
 ├── assets/images/        # Curated editorial placeholder illustrations
 ├── components/           # Navbar, Footer, ArtworkCard, Marquee, BrandedLoader, ResilientImage
-├── data/                 # Seed artworks, exhibitions, services, and process steps
-├── hooks/                # useArtworks, usePageMeta
+├── data/                 # defaultContent.ts (all editable copy) + seed artworks
+├── hooks/                # useSiteContent, useArtworks, usePageMeta
 ├── layouts/              # PublicLayout (Navbar, AnimatePresence + Outlet, Lenis, Footer)
-├── lib/                  # storage.ts, cloudinary.ts, motion.ts
+├── lib/                  # store.ts (content store), backend.ts (local/Firebase), firebase.ts, content.ts, cloudinary.ts
+├── pages/admin/          # dashboard tabs + form fields
 └── pages/                # HomePage, WorkPage, ArtworkDetailPage, AboutPage, ServicesPage, ContactPage, AdminLoginPage, AdminDashboardPage, NotFoundPage
 ```
 
@@ -23,7 +24,7 @@ src/
 - `/about` — Portrait, biography, tools & software, exhibitions & features
 - `/services` — Commission offerings, starting rates, 4-step workflow, quote CTA
 - `/contact` — Commission inquiry form + Instagram, Email, and WhatsApp links
-- `/admin/login` & `/admin` — Admin dashboard (add, edit, delete, reorder, Cloudinary upload, inquiries)
+- `/admin/login` & `/admin` — Admin dashboard: edit all site text, images, artworks, services, contact/social, SEO; read inquiries; backup/restore
 - `*` — Branded 404 page
 
 ## Local Setup
@@ -39,8 +40,8 @@ src/
    cp .env.example .env
    ```
    - **Cloudinary**: Create an unsigned upload preset in **Cloudinary Console → Settings → Upload** and set `VITE_CLOUDINARY_CLOUD_NAME` and `VITE_CLOUDINARY_UPLOAD_PRESET`. *(Without keys, `/admin` falls back to local browser compression so uploads continue working.)*
-   - **Admin Passcode**: Set `VITE_ADMIN_PASSCODE` (defaults to `xtra-atelier-2026`).
-   - **Firebase (optional)**: Populate `VITE_FIREBASE_*` keys if connecting an external Firestore & Firebase Auth project.
+   - **Admin Passcode** (preview mode only): `VITE_ADMIN_PASSCODE` (defaults to `xtra-atelier-2026`).
+   - **Firebase**: fill `VITE_FIREBASE_*` to switch on live mode — see *Going live* below.
 
 3. **Run locally**
    ```bash
@@ -55,65 +56,49 @@ src/
 
 ---
 
-## Firestore Data Structure & Security Rules Reference
+## Admin dashboard — editing the whole site
 
-If connecting your own Firebase project, create the following collections and rules:
+Sign in at `/admin`. Everything visitors read or see can be changed there:
 
-### Collections
+| Tab | What it edits |
+|---|---|
+| **Artworks** | Add / edit / delete / drag-reorder plates, image upload, Featured flag, category, year, medium, description. Publishes instantly. |
+| **Home** | Hero label, tagline, button, number of 3D plates; scrolling words; manifesto sentence (with `{1}` `{2}` artwork thumbnails); gallery strip, services overview, portrait section + image, closing call-to-action. |
+| **About** | Heading, biography paragraphs, portrait + captions, tools, clients, exhibitions, bottom call-to-action. |
+| **Services** | Page header, every service (add / remove / reorder, rate, deliverables), process steps, pricing banner. |
+| **Work page** | Page heading, empty-state text, **category list** (filter buttons + artwork form). |
+| **Contact** | Page text, form project types, email, Instagram, WhatsApp, any number of extra social links, thank-you message. |
+| **Site & SEO** | Brand name (menu, 3D hero word, footer, page titles), footer text, show/hide the Admin link, Google title + description for every page. |
+| **Inquiries** | Messages sent from the contact form. |
+| **Backup** | Download everything as one JSON file, restore it, or reset the whole site to the original content. |
 
-1. **`artworks/{artworkId}`**
-   - `slug` (`string`): URL slug (e.g., `"sienna-drape-no-04"`)
-   - `title` (`string`): Artwork title
-   - `category` (`"Editorial" | "Fashion Design" | "Character" | "Personal"`)
-   - `year` (`string`)
-   - `medium` (`string`)
-   - `client` (`string`)
-   - `description` (`string`)
-   - `imageUrl` (`string`): Cloudinary HTTPS URL
-   - `aspect` (`"portrait" | "landscape"`)
-   - `featured` (`boolean`)
-   - `order` (`number`)
-   - `createdAt` (`timestamp`)
+Tips for text fields: wrap words in `*stars*` where the hint says so to make them italic; leave an email / handle / WhatsApp field empty to hide it everywhere.
+Content tabs use a **Save** bar at the bottom (with *Discard*); artwork changes publish immediately.
+Anything left empty or missing falls back to the original copy in `src/data/defaultContent.ts`, so the site never breaks.
 
-2. **`inquiries/{inquiryId}`**
-   - `name` (`string`)
-   - `email` (`string`)
-   - `projectType` (`string`)
-   - `message` (`string`)
-   - `createdAt` (`timestamp`)
+### Two modes
 
-### Recommended `firestore.rules` (Public Read, Admin-Only Write)
+| | Preview mode (default) | Live mode |
+|---|---|---|
+| Turned on by | no `VITE_FIREBASE_*` values | all `VITE_FIREBASE_*` values set |
+| Where edits are stored | the editor's own browser | Firestore — every visitor sees them |
+| Admin sign-in | passcode (`VITE_ADMIN_PASSCODE`) | Firebase email + password |
+| Contact form | stored in that browser only | delivered to the Inquiries tab |
 
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function isAdmin() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
-    }
+**Preview mode is for trying things out. For the real site, set up live mode** — otherwise her edits are only visible on her own device.
 
-    match /artworks/{artworkId} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
+### Going live (Firebase) — one-time setup, ~10 minutes
 
-    match /inquiries/{inquiryId} {
-      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'projectType', 'message', 'createdAt'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 120
-        && request.resource.data.email is string && request.resource.data.email.size() <= 160
-        && request.resource.data.message is string && request.resource.data.message.size() <= 3000;
-      allow read, update, delete: if isAdmin();
-    }
+1. **Firebase console** → create a project → **Build → Firestore Database → Create database** (production mode).
+2. **Build → Authentication → Get started → Email/Password → Enable.** Then **Users → Add user** with her email and a strong password. Copy that user's **User UID**.
+3. Open `firestore.rules` in this project, replace `PASTE_ADMIN_UID` with that UID, and paste the file into **Firestore → Rules → Publish**. (Only that UID can change content or read inquiries; anyone can read content and send an inquiry. Do **not** leave other sign-up methods enabled.)
+4. **Project settings → Your apps → Web app** → copy the config into `.env` (`VITE_FIREBASE_*`). Add the same variables in your host (Vercel/Netlify) environment settings.
+5. **Cloudinary**: create an *unsigned* upload preset and set `VITE_CLOUDINARY_CLOUD_NAME` and `VITE_CLOUDINARY_UPLOAD_PRESET`. In live mode uploads require this, because published content is stored in a size-limited document and cannot hold embedded images.
+6. `npm run build`, deploy, then sign in at `/admin` with her email + password. Her first save creates the `site/content` and `site/artworks` documents.
 
-    match /admins/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow write: if false;
-    }
-  }
-}
-```
+Data layout: `site/content` (all copy/settings), `site/artworks` (the plate list), `inquiries/*` (contact messages). The Firebase SDK is loaded only when live mode is on.
+
+**Image notes:** the starter illustrations ship inside the build. Anything she uploads is hosted on Cloudinary. If an image is ever replaced in the code, re-pick it in the dashboard.
 
 ---
 
@@ -121,7 +106,7 @@ service cloud.firestore {
 
 The home page opens with a WebGL hero built with `three` + `@react-three/fiber`:
 
-- **`src/components/hero/`** — the scene. Her artworks float as paper "plates" in a corridor; scrolling flies the camera through them. Includes a layered 3D "Xtra" wordmark that lifts away, a twisting silk ribbon, drifting ink dust, and custom GLSL (`shaders.ts`) for paper flutter, scroll-velocity whip, hover ripple and depth fog.
+- **`src/components/hero/`** — the scene. Her artworks float as paper "plates" in a corridor; scrolling flies the camera through them. Includes a layered 3D wordmark of the brand name that lifts away, a twisting silk ribbon, drifting ink dust, and custom GLSL (`shaders.ts`) for paper flutter, scroll-velocity whip, hover ripple and depth fog.
 - The plates are your artworks from the admin dashboard (featured first, max 7), so new uploads appear in the hero automatically.
 - **Fallbacks:** visitors with `prefers-reduced-motion`, no WebGL, or a failed scene get the original static editorial hero. The 3D bundle is lazy-loaded, so other pages never download three.js. Rendering pauses when the hero is off-screen; touch / low-core devices get a lower pixel ratio and fewer particles.
 - **`src/components/scroll/`** — pinned word-by-word manifesto, horizontal gallery, bento services, clip-path portrait reveal, ink-inversion CTA.

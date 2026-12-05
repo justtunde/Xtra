@@ -1,26 +1,52 @@
 import React, { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check, Instagram, Mail, MessageCircle } from 'lucide-react';
+import { Check, Instagram, Link2, Mail, MessageCircle } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
+import { useSiteContent } from '../hooks/useSiteContent';
+import { submitInquiry } from '../lib/backend';
+import { instagramUrl, mailtoUrl, safeUrl, whatsappUrl } from '../lib/content';
 import { EASE_EDITORIAL } from '../lib/motion';
-import { saveInquiry } from '../lib/storage';
+
+const ContactRow: React.FC<{
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+  tag: string;
+  external?: boolean;
+}> = ({ href, icon, label, tag, external }) => (
+  <a
+    href={href}
+    {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+    className="py-4 flex items-center justify-between gap-4 text-ink hover:text-clay transition-colors group"
+  >
+    <span className="flex items-center gap-3 text-sm font-medium">
+      {icon}
+      <span>{label}</span>
+    </span>
+    <span className="text-xs uppercase tracking-[0.16em] text-ink-muted group-hover:text-clay">
+      {tag}
+    </span>
+  </a>
+);
 
 const ContactPage: React.FC = () => {
-  usePageMeta({
-    title: 'Contact & Commissions — Xtra Fashion Illustration',
-    description:
-      'Inquire about editorial fashion illustration, lookbook design, character key art, or private commissions with Xtra.',
-  });
+  usePageMeta('contact');
+  const { contact } = useSiteContent();
 
   const shouldReduceMotion = useReducedMotion();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [projectType, setProjectType] = useState('Editorial Spread');
+  const [projectType, setProjectType] = useState('');
+  const [sending, setSending] = useState(false);
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const selectedType = contact.projectTypes.includes(projectType)
+    ? projectType
+    : contact.projectTypes[0] ?? 'General inquiry';
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -29,13 +55,20 @@ const ContactPage: React.FC = () => {
       return;
     }
 
-    saveInquiry({
-      name: name.trim(),
-      email: email.trim(),
-      projectType,
-      message: message.trim(),
-    });
-
+    setSending(true);
+    try {
+      await submitInquiry({
+        name: name.trim(),
+        email: email.trim(),
+        projectType: selectedType,
+        message: message.trim(),
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send your message.');
+      setSending(false);
+      return;
+    }
+    setSending(false);
     setSubmitted(true);
     setName('');
     setEmail('');
@@ -54,59 +87,55 @@ const ContactPage: React.FC = () => {
           >
             <div>
               <p className="text-xs uppercase tracking-[0.22em] text-clay font-medium mb-3">
-                Contact &amp; Inquiries
+                {contact.eyebrow}
               </p>
               <h1 className="font-serif text-4xl md:text-6xl text-ink tracking-tight mb-6 text-balance">
-                Commission a New Silhouette
+                {contact.heading}
               </h1>
               <p className="text-base text-ink-muted leading-relaxed">
-                Available for autumn/winter editorial commissions, lookbook direction, character key art, and private portraiture.
+                {contact.intro}
               </p>
             </div>
 
             <div className="border-t border-ink/12 divide-y divide-ink/10">
-              <a
-                href="mailto:studio@xtra-illustration.com"
-                className="py-4 flex items-center justify-between gap-4 text-ink hover:text-clay transition-colors group"
-              >
-                <span className="flex items-center gap-3 text-sm font-medium">
-                  <Mail size={16} className="text-clay" />
-                  <span>studio@xtra-illustration.com</span>
-                </span>
-                <span className="text-xs uppercase tracking-[0.16em] text-ink-muted group-hover:text-clay">
-                  Email
-                </span>
-              </a>
-
-              <a
-                href="https://instagram.com/xtra.atelier"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="py-4 flex items-center justify-between gap-4 text-ink hover:text-clay transition-colors group"
-              >
-                <span className="flex items-center gap-3 text-sm font-medium">
-                  <Instagram size={16} className="text-clay" />
-                  <span>@xtra.atelier</span>
-                </span>
-                <span className="text-xs uppercase tracking-[0.16em] text-ink-muted group-hover:text-clay">
-                  Instagram
-                </span>
-              </a>
-
-              <a
-                href="https://wa.me/447700900123"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="py-4 flex items-center justify-between gap-4 text-ink hover:text-clay transition-colors group"
-              >
-                <span className="flex items-center gap-3 text-sm font-medium">
-                  <MessageCircle size={16} className="text-clay" />
-                  <span>WhatsApp Studio Desk</span>
-                </span>
-                <span className="text-xs uppercase tracking-[0.16em] text-ink-muted group-hover:text-clay">
-                  Message
-                </span>
-              </a>
+              {contact.email && (
+                <ContactRow
+                  href={mailtoUrl(contact.email)}
+                  icon={<Mail size={16} className="text-clay" />}
+                  label={contact.email}
+                  tag="Email"
+                />
+              )}
+              {contact.instagramHandle && (
+                <ContactRow
+                  href={instagramUrl(contact.instagramHandle)}
+                  external
+                  icon={<Instagram size={16} className="text-clay" />}
+                  label={contact.instagramHandle}
+                  tag="Instagram"
+                />
+              )}
+              {contact.whatsappNumber && (
+                <ContactRow
+                  href={whatsappUrl(contact.whatsappNumber)}
+                  external
+                  icon={<MessageCircle size={16} className="text-clay" />}
+                  label={contact.whatsappLabel}
+                  tag="Message"
+                />
+              )}
+              {contact.socials
+                .filter((l) => l.label && l.url)
+                .map((l, i) => (
+                  <ContactRow
+                    key={l.label + i}
+                    href={safeUrl(l.url)}
+                    external
+                    icon={<Link2 size={16} className="text-clay" />}
+                    label={l.label}
+                    tag="Follow"
+                  />
+                ))}
             </div>
           </motion.div>
 
@@ -121,9 +150,9 @@ const ContactPage: React.FC = () => {
                 <div className="w-12 h-12 mx-auto bg-clay text-bone-light flex items-center justify-center">
                   <Check size={22} />
                 </div>
-                <h2 className="font-serif text-3xl text-ink">Inquiry Received</h2>
+                <h2 className="font-serif text-3xl text-ink">{contact.successTitle}</h2>
                 <p className="text-sm md:text-base text-ink-muted max-w-md mx-auto leading-relaxed">
-                  Thank you for reaching out. Xtra reviews new commission briefs within two business days.
+                  {contact.successText}
                 </p>
                 <button
                   type="button"
@@ -182,21 +211,15 @@ const ContactPage: React.FC = () => {
                   </label>
                   <select
                     id="contact-project-type"
-                    value={projectType}
+                    value={selectedType}
                     onChange={(e) => setProjectType(e.target.value)}
                     className="w-full bg-bone border border-ink/15 px-4 py-3 text-sm text-ink focus:outline-none focus:border-clay transition-colors"
                   >
-                    <option value="Editorial Spread">Editorial Spread</option>
-                    <option value="Fashion Design & Lookbook">
-                      Fashion Design &amp; Lookbook
-                    </option>
-                    <option value="Character & Campaign Key Art">
-                      Character &amp; Campaign Key Art
-                    </option>
-                    <option value="Live Runway Sketching">
-                      Live Runway Sketching
-                    </option>
-                    <option value="Private Commission">Private Commission</option>
+                    {contact.projectTypes.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -226,13 +249,14 @@ const ContactPage: React.FC = () => {
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
                   <span className="text-xs text-ink-muted">
-                    Direct studio response within 48 hours.
+                    {contact.responseNote}
                   </span>
                   <button
                     type="submit"
-                    className="px-7 py-3.5 bg-ink text-bone-light hover:bg-clay transition-colors text-xs uppercase tracking-[0.2em] font-medium whitespace-nowrap cursor-pointer"
+                    disabled={sending}
+                    className="px-7 py-3.5 bg-ink text-bone-light hover:bg-clay transition-colors text-xs uppercase tracking-[0.2em] font-medium whitespace-nowrap cursor-pointer disabled:opacity-60"
                   >
-                    Send Inquiry
+                    {sending ? 'Sending…' : 'Send Inquiry'}
                   </button>
                 </div>
               </form>
